@@ -50,15 +50,15 @@ export function writeConfigAtomic(config: AppConfig): void {
   initializedFlag = true
 }
 
-/** 没有任何配置时的兜底源；环境变量便于自建镜像部署覆盖官方地址。 */
+/** 没有任何配置时的兜底源；环境变量便于自建 npm 源部署覆盖官方地址。 */
 export function fallbackNpmRegistry(): string {
   return (process.env.EPANEL_MARKET_NPM_REGISTRY || OFFICIAL_NPM_REGISTRY).replace(/\/+$/, '')
 }
 
-/** 校验并规范化镜像源地址；只接受无查询、无凭据的 http(s) 根地址。 */
+/** 校验并规范化插件源地址；只接受无查询、无凭据的 http(s) 根地址。 */
 export function normalizeNpmRegistry(value: unknown): string {
   const raw = String(value ?? '').trim().replace(/\/+$/, '')
-  const invalid = () => appError(400, 'VALIDATION_ERROR', `无效的 npm 镜像源：${raw || '空'}`)
+  const invalid = () => appError(400, 'VALIDATION_ERROR', `无效的 npm 源：${raw || '空'}`)
   if (!raw) throw invalid()
   let parsed: URL
   try {
@@ -92,7 +92,7 @@ function storedNpmRegistries(config: AppConfig): string[] {
   return registries
 }
 
-/** 已配置的镜像源，顺序由后台维护。 */
+/** 已配置的插件源，顺序由后台维护。 */
 export function configuredNpmRegistries(): string[] {
   return storedNpmRegistries(readConfig())
 }
@@ -107,7 +107,7 @@ export function defaultNpmRegistry(): string {
     : registries[0] ?? ''
 }
 
-/** 保存镜像源列表与默认源，返回规范化后的结果。 */
+/** 保存插件源列表与默认源，返回规范化后的结果。 */
 export function saveNpmRegistries(
   values: readonly unknown[],
   preferredDefault?: unknown

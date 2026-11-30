@@ -1,7 +1,7 @@
 import { configuredNpmRegistries } from '../utils/config'
 import { npmSyncInterval, syncNpmIndex, syncPluginIcons } from '../services/npm-plugins'
 
-// 定时从每个已配置的 npm 镜像源拉取 epanel-plugin-* 包并写入独立索引。
+// 定时从每个已配置的 npm 源拉取 epanel-plugin-* 包并写入独立索引。
 // 市场不再托管插件包，索引只是各 registry 元数据的一份缓存。
 
 export default defineNitroPlugin(() => {

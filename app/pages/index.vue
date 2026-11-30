@@ -110,10 +110,10 @@ function formatDate(timestamp?: number) {
       <v-row>
         <v-col v-for="plugin in items" :key="plugin.id" cols="12" sm="6" md="4">
           <!-- 卡片按列布局，操作行固定在底部，便于不同简介长度的卡片对齐。 -->
-          <v-card class="plugin-market-card h-100" hover @click="navigateTo(`/plugins/${plugin.id}`)">
+          <v-card class="plugin-market-card h-100" flat @click="navigateTo(`/plugins/${plugin.id}`)">
             <v-card-text class="plugin-market-card-content">
               <div class="plugin-market-card-head">
-                <v-avatar class="plugin-market-icon" size="52" rounded="12px" color="surface" variant="flat">
+                <v-avatar class="plugin-market-icon" size="52" rounded="12px" color="surface">
                   <v-img
                     v-if="plugin.iconUrl"
                     class="plugin-market-icon-image"

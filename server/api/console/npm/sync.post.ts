@@ -4,7 +4,7 @@ import { configuredNpmRegistries, normalizeNpmRegistry } from '../../../utils/co
 import { syncNpmIndex, syncPluginIcons } from '../../../services/npm-plugins'
 
 // 管理员手动触发一次 npm 索引同步，不必等待定时任务。
-// 可选 `registry` 只同步单个镜像源，否则同步全部已配置源。
+// 可选 `registry` 只同步单个插件源，否则同步全部已配置源。
 
 export default defineEventHandler(async (event) => {
   requireAdmin(event)

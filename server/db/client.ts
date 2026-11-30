@@ -46,7 +46,7 @@ async function tableColumns(context: AppContext, table: string): Promise<string[
   return rows.map((row) => row.column_name)
 }
 
-/** 旧库把全部索引放在同一张表里；首次升级时搬到默认镜像源下。 */
+/** 旧库把全部索引放在同一张表里；首次升级时搬到默认源下。 */
 async function prepareLegacyIndex(context: AppContext): Promise<boolean> {
   const columns = await tableColumns(context, 'npm_plugins')
   if (!columns.length || columns.includes('key')) return false

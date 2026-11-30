@@ -54,7 +54,7 @@ async function submit() {
   <v-container class="py-10">
     <v-row justify="center">
       <v-col cols="12" md="8" lg="6">
-        <v-card>
+        <v-card flat>
           <v-card-title class="text-h5">
             初始化 EPanel Market
           </v-card-title>

@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   if (!id) throw appError(400, 'VALIDATION_ERROR', '缺少插件标识')
   const registry = getQuery(event).registry
   if (registry !== undefined && typeof registry !== 'string') {
-    throw appError(400, 'VALIDATION_ERROR', '镜像源必须是字符串')
+    throw appError(400, 'VALIDATION_ERROR', '插件源必须是字符串')
   }
 
   const icon = await findPluginIcon(

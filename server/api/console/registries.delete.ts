@@ -8,13 +8,13 @@ import {
 } from '../../utils/config'
 import { removeRegistryIndex } from '../../services/npm-plugins'
 
-// 后台删除镜像源；默认源同样可以删除，删除后回退到剩余列表的第一项。
+// 后台删除插件源；默认源同样可以删除，删除后回退到剩余列表的第一项。
 
 export default defineEventHandler(async (event) => {
   requireAdmin(event)
   const registry = normalizeNpmRegistry(getQuery(event).registry)
   const current = configuredNpmRegistries()
-  if (!current.includes(registry)) throw appError(404, 'NOT_FOUND', '该镜像源不存在')
+  if (!current.includes(registry)) throw appError(404, 'NOT_FOUND', '该插件源不存在')
 
   const remaining = current.filter(value => value !== registry)
   const preferred = registry === defaultNpmRegistry() ? remaining[0] : defaultNpmRegistry()

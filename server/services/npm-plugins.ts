@@ -45,7 +45,7 @@ const SYNC_INTERVAL = Math.max(60_000, Number(process.env.EPANEL_MARKET_NPM_SYNC
 
 export const PAGE_SIZE = 12
 
-/** 未指定镜像源时使用官方源（可用环境变量覆盖，便于自建镜像部署）。 */
+/** 未指定插件源时使用官方源（可用环境变量覆盖，便于自建 npm 源部署）。 */
 export function resolveRegistry(value?: string): string {
   return (value?.trim() || process.env.EPANEL_MARKET_NPM_REGISTRY || OFFICIAL_REGISTRY).replace(
     /\/+$/,
@@ -53,7 +53,7 @@ export function resolveRegistry(value?: string): string {
   )
 }
 
-/** 每个镜像源的索引互不影响，用源地址与插件标识拼出主键。 */
+/** 每个插件源的索引互不影响，用源地址与插件标识拼出主键。 */
 function rowKey(registry: string, id: string): string {
   return `${registry}|${id}`
 }
@@ -390,7 +390,7 @@ export interface NpmSyncResult {
 
 const running = new Map<string, Promise<NpmSyncResult>>()
 
-/** 拉取一次索引。同一镜像源的并发调用共用同一次同步，避免同时改写同一批行。 */
+/** 拉取一次索引。同一插件源的并发调用共用同一次同步，避免同时改写同一批行。 */
 export function syncNpmIndex(value?: string): Promise<NpmSyncResult> {
   const registry = resolveRegistry(value)
   const current = running.get(registry)
@@ -629,7 +629,7 @@ export function npmSyncInterval(): number {
   return SYNC_INTERVAL
 }
 
-/** 删除或改名镜像源后清空它的缓存，避免旧索引继续被查询。 */
+/** 删除或改名插件源后清空它的缓存，避免旧索引继续被查询。 */
 export async function removeRegistryIndex(registry: string): Promise<void> {
   const { db, tables } = await getDb()
   await db.delete(tables.npmPlugins).where(eq(tables.npmPlugins.registry, registry))

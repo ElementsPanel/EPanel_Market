@@ -61,7 +61,7 @@ function formatDate(timestamp?: number) {
       <!-- 商店式的头部：左边是插件本身，右边是唯一的主动作 -->
       <header class="detail-header">
         <div class="detail-heading">
-          <v-avatar class="plugin-detail-icon" size="64" rounded="12px" color="surface" variant="flat">
+          <v-avatar class="plugin-detail-icon" size="64" rounded="12px" color="surface">
             <v-img
               v-if="data.iconUrl"
               class="plugin-detail-icon-image"
@@ -91,7 +91,6 @@ function formatDate(timestamp?: number) {
         <div class="detail-action">
           <v-btn
             color="primary"
-            variant="flat"
             prepend-icon="mdi-open-in-new"
             :href="npmLink"
             target="_blank"

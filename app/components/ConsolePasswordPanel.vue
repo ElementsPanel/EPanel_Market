@@ -48,7 +48,7 @@ async function submit() {
 
 <template>
   <v-form class="console-password" :disabled="saving" @submit.prevent="submit">
-    <v-card>
+    <v-card flat>
       <v-card-title class="text-h6">
         修改后台密码
       </v-card-title>

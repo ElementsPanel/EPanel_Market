@@ -1,7 +1,7 @@
 import { requireAdmin } from '../../utils/admin'
 import { configuredNpmRegistries, defaultNpmRegistry } from '../../utils/config'
 
-// 后台查看镜像源列表。
+// 后台查看插件源列表。
 
 export default defineEventHandler((event) => {
   requireAdmin(event)

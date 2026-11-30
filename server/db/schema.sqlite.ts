@@ -4,7 +4,7 @@ import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-or
 // 否则 client.ts 里的统一类型断言会掩盖字段不一致的问题。
 
 /**
- * npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件；每个镜像源有独立索引，
+ * npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件；每个插件源有独立索引，
  * 所以主键是 `registry + id` 的合成键，`name` 是 npm 包名。
  */
 export const npmPlugins = sqliteTable('npm_plugins', {

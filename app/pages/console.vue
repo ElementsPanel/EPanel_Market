@@ -101,7 +101,7 @@ async function saveRegistry() {
     })
     applyRegistries(data)
     registryDialog.value = false
-    toast.success(editing ? '镜像源已更新' : '镜像源已添加')
+    toast.success(editing ? '插件源已更新' : '插件源已添加')
   } catch (error) {
     toast.error(apiErrorMessage(error))
   } finally {
@@ -120,7 +120,7 @@ async function removeRegistry(registry: string) {
       retry: 0,
     })
     applyRegistries(data)
-    toast.success('镜像源已删除')
+    toast.success('插件源已删除')
   } catch (error) {
     toast.error(apiErrorMessage(error))
   } finally {
@@ -211,7 +211,7 @@ async function syncIndex() {
   <v-container class="py-8">
     <v-row v-if="!authenticated" justify="center">
       <v-col cols="12" sm="8" md="6" lg="5">
-        <v-card>
+        <v-card flat>
           <v-card-title class="text-h5">
             {{ gateTitle }}
           </v-card-title>
@@ -251,6 +251,9 @@ async function syncIndex() {
           控制台
         </div>
         <v-spacer />
+        <v-btn variant="text" prepend-icon="mdi-arrow-left" to="/">
+          返回主页
+        </v-btn>
         <v-btn variant="text" prepend-icon="mdi-logout" @click="logout">
           退出
         </v-btn>
@@ -261,7 +264,7 @@ async function syncIndex() {
           插件索引
         </v-tab>
         <v-tab value="registry">
-          镜像源
+          插件源
         </v-tab>
         <v-tab value="password">
           后台密码
@@ -270,10 +273,10 @@ async function syncIndex() {
 
       <v-tabs-window v-model="tab" class="mt-4">
         <v-tabs-window-item value="index">
-          <v-card>
+          <v-card flat>
             <v-card-text>
               <div class="text-body-2 text-medium-emphasis mb-4">
-                市场定时从每个已配置的 npm 镜像源拉取名为 epanel-plugin-* 的包，并为每个源保留独立索引。
+                市场定时从每个已配置的 npm 源拉取名为 epanel-plugin-* 的包，并为每个源保留独立索引。
                 插件包本身由 npm 托管，市场只提供列表与详情。
               </div>
               <div v-if="syncResult" class="text-body-2 mb-4">
@@ -287,17 +290,17 @@ async function syncIndex() {
         </v-tabs-window-item>
 
         <v-tabs-window-item value="registry">
-          <v-card>
+          <v-card flat>
             <v-card-text>
-              <div class="text-body-2 text-medium-emphasis mb-4">
-                镜像源可自由增删改，每个源拥有独立的插件索引；默认源也可以删除，删除后回退到剩余列表的第一项。
-              </div>
-              <div class="d-flex justify-end mb-2">
-                <v-btn color="primary" prepend-icon="mdi-plus" @click="openRegistryDialog()">
-                  添加镜像源
+              <div class="d-flex align-center justify-space-between ga-4 mb-2">
+                <div class="text-body-2 text-medium-emphasis">
+                  插件源可自由增删改，每个源拥有独立的插件索引；默认源也可以删除，删除后回退到剩余列表的第一项。
+                </div>
+                <v-btn color="primary" prepend-icon="mdi-plus" class="flex-shrink-0" @click="openRegistryDialog()">
+                  添加插件源
                 </v-btn>
               </div>
-              <v-list v-if="registries.length" lines="one">
+              <v-list v-if="registries.length" lines="one" bg-color="transparent">
                 <v-list-item v-for="registry in registries" :key="registry">
                   <v-list-item-title class="text-body-2">
                     {{ registry }}
@@ -310,7 +313,7 @@ async function syncIndex() {
                       variant="text"
                       size="small"
                       icon="mdi-pencil-outline"
-                      aria-label="编辑镜像源"
+                      aria-label="编辑插件源"
                       :disabled="registryLoading"
                       @click="openRegistryDialog(registry)"
                     />
@@ -319,7 +322,7 @@ async function syncIndex() {
                       color="error"
                       size="small"
                       icon="mdi-delete-outline"
-                      aria-label="删除镜像源"
+                      aria-label="删除插件源"
                       :disabled="registryLoading"
                       @click="removeRegistry(registry)"
                     />
@@ -327,7 +330,7 @@ async function syncIndex() {
                 </v-list-item>
               </v-list>
               <div v-else class="text-body-2 text-medium-emphasis">
-                还没有配置镜像源。
+                还没有配置插件源。
               </div>
             </v-card-text>
           </v-card>
@@ -339,11 +342,11 @@ async function syncIndex() {
       </v-tabs-window>
 
       <v-dialog v-model="registryDialog" max-width="560">
-        <v-card :title="registryEditing ? '编辑镜像源' : '添加镜像源'">
+        <v-card elevation="0" :title="registryEditing ? '编辑插件源' : '添加插件源'">
           <v-card-text>
             <v-text-field
               v-model="registryDraft"
-              label="npm 镜像源地址"
+              label="npm 源地址"
               placeholder="https://registry.npmmirror.com"
               hide-details
               autofocus
@@ -351,7 +354,7 @@ async function syncIndex() {
             />
             <v-switch
               v-model="registryDraftDefault"
-              label="设为默认镜像源"
+              label="设为默认源"
               color="primary"
               hide-details
               class="mt-2"

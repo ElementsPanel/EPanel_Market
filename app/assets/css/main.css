@@ -30,15 +30,6 @@ body {
   }
 }
 
-/* 全站输入框样式：Vuetify 的 filled 变体自带背景且没有阴影，
-   但它会画一条底部横线（::before 常态、::after 聚焦时），这里直接把两个伪元素去掉。 */
-.v-field--variant-filled .v-field__outline::before,
-.v-field--variant-filled .v-field__outline::after,
-.v-field--variant-underlined .v-field__outline::before,
-.v-field--variant-underlined .v-field__outline::after {
-  content: none;
-}
-
 /* 全站页签按钮与 ElementsPanel 保持一致：指示条动画可以跨过相邻按钮。 */
 .v-btn.v-tab {
   overflow: visible !important;

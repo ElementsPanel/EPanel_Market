@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     throw appError(400, 'VALIDATION_ERROR', '版本号必须是字符串')
   }
   if (query.registry !== undefined && typeof query.registry !== 'string') {
-    throw appError(400, 'VALIDATION_ERROR', '镜像源必须是字符串')
+    throw appError(400, 'VALIDATION_ERROR', '插件源必须是字符串')
   }
 
   return await getIndexedPlugin(

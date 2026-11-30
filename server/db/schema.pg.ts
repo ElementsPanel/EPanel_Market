@@ -3,7 +3,7 @@ import { bigint, bytea, index, pgTable, text, uniqueIndex } from 'drizzle-orm/pg
 // ⚠ 必须与 server/db/schema.sqlite.ts 保持同构（列名、语义、TS 类型一致）。
 // 时间统一为 epoch 毫秒：pg 用 bigint({mode:'number'}) 映射到 JS number。
 
-/** npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件；每个镜像源有独立索引。 */
+/** npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件；每个插件源有独立索引。 */
 export const npmPlugins = pgTable('npm_plugins', {
   key: text('key').primaryKey(),
   registry: text('registry').notNull(),

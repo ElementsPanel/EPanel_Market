@@ -1,6 +1,6 @@
 import type { DbDriver } from '../../shared/types/setup'
 
-// 每个镜像源保留一份独立的插件索引，所以主键是 `registry|id` 的合成键。
+// 每个插件源保留一份独立的插件索引，所以主键是 `registry|id` 的合成键。
 const SQLITE_DDL = `
 CREATE TABLE IF NOT EXISTS npm_plugins (
   key            TEXT    PRIMARY KEY,
@@ -97,7 +97,7 @@ ALTER TABLE npm_plugin_icons RENAME TO npm_plugin_icons_legacy;
 `
 }
 
-/** 新表建好后，把旧索引全部归到默认镜像源名下。 */
+/** 新表建好后，把旧索引全部归到默认源名下。 */
 export function legacyCopyDdl(driver: DbDriver, registry: string): string {
   const escaped = registry.replace(/'/g, "''")
   return `
