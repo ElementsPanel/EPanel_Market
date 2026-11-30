@@ -3,9 +3,9 @@ import { Pool } from 'pg'
 import { drizzle as drizzlePg, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import { drizzle as drizzleSqlite } from 'drizzle-orm/node-sqlite'
 import type { AppConfig, DbDriver } from '../../shared/types/setup'
-import { readConfig } from '../utils/config'
+import { defaultNpmRegistry, readConfig } from '../utils/config'
 import { resolveDataFile } from '../utils/paths'
-import { ddlFor } from './ddl'
+import { ddlFor, legacyCopyDdl, legacyPrepareDdl } from './ddl'
 import { tablesFor, type AppTables } from './schema'
 
 /**
@@ -35,9 +35,34 @@ let schemaReady: Promise<void> | null = null
  * 建表语句是幂等的（CREATE TABLE IF NOT EXISTS），所以每次启动都跑一遍：
  * 没有迁移工具，这是已初始化的库拿到新表的唯一途径。同一个进程只跑一次。
  */
+async function tableColumns(context: AppContext, table: string): Promise<string[]> {
+  if (context.dialect === 'sqlite') {
+    const rows = await context.raw<{ name: string }>(`PRAGMA table_info("${table}")`)
+    return rows.map((row) => row.name)
+  }
+  const rows = await context.raw<{ column_name: string }>(
+    `SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = '${table}'`
+  )
+  return rows.map((row) => row.column_name)
+}
+
+/** 旧库把全部索引放在同一张表里；首次升级时搬到默认镜像源下。 */
+async function prepareLegacyIndex(context: AppContext): Promise<boolean> {
+  const columns = await tableColumns(context, 'npm_plugins')
+  if (!columns.length || columns.includes('key')) return false
+  const iconColumns = await tableColumns(context, 'npm_plugin_icons')
+  if (!iconColumns.length) return false
+  await context.execDdl(legacyPrepareDdl(context.dialect))
+  return true
+}
+
 function ensureSchema(context: AppContext): Promise<void> {
   if (!schemaReady) {
-    schemaReady = context.execDdl(ddlFor(context.dialect)).catch((error) => {
+    schemaReady = (async () => {
+      const legacy = await prepareLegacyIndex(context)
+      await context.execDdl(ddlFor(context.dialect))
+      if (legacy) await context.execDdl(legacyCopyDdl(context.dialect, defaultNpmRegistry()))
+    })().catch((error) => {
       schemaReady = null
       throw error
     })

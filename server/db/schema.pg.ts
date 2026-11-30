@@ -1,12 +1,14 @@
-import { bigint, bytea, index, pgTable, text } from 'drizzle-orm/pg-core'
+import { bigint, bytea, index, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 
 // ⚠ 必须与 server/db/schema.sqlite.ts 保持同构（列名、语义、TS 类型一致）。
 // 时间统一为 epoch 毫秒：pg 用 bigint({mode:'number'}) 映射到 JS number。
 
-/** npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件。 */
+/** npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件；每个镜像源有独立索引。 */
 export const npmPlugins = pgTable('npm_plugins', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull().unique(),
+  key: text('key').primaryKey(),
+  registry: text('registry').notNull(),
+  id: text('id').notNull(),
+  name: text('name').notNull(),
   displayName: text('display_name').notNull(),
   summary: text('summary').notNull().default(''),
   description: text('description').notNull().default(''),
@@ -26,11 +28,15 @@ export const npmPlugins = pgTable('npm_plugins', {
   syncedAt: bigint('synced_at', { mode: 'number' }).notNull().default(0),
 }, table => [
   index('idx_npm_plugins_updated').on(table.updatedAt),
+  uniqueIndex('idx_npm_plugins_registry_id').on(table.registry, table.id),
+  uniqueIndex('idx_npm_plugins_registry_name').on(table.registry, table.name),
 ])
 
 /** npm 包里 icon.png 的缓存。图标为空的行表示该版本已检查过但没有图标，无需再下载。 */
 export const npmPluginIcons = pgTable('npm_plugin_icons', {
-  name: text('name').primaryKey(),
+  key: text('key').primaryKey(),
+  registry: text('registry').notNull(),
+  name: text('name').notNull(),
   version: text('version').notNull(),
   contentHash: text('content_hash').notNull().default(''),
   data: bytea('data'),

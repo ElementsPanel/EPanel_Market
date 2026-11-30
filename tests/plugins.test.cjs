@@ -255,7 +255,7 @@ function syncFixture(t, respond, initialRows = []) {
       getDb: async () => {
         dbReads += 1
         return {
-          tables: { npmPlugins: { id: 'id' } },
+          tables: { npmPlugins: { key: 'key' } },
           db: {
             select: () => ({ from: async () => [...rows.values()] }),
             insert: () => ({ values: async row => { rows.set(row.id, row) } }),

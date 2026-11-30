@@ -25,6 +25,10 @@ export interface AppConfig {
   secret: string
   /** 控制台后台密码的 scrypt 哈希。早期版本的配置可能没有这一项。 */
   adminPasswordHash?: string
+  /** 插件索引使用的 npm 镜像源；可自由增删改 */
+  npmRegistries?: string[]
+  /** 当前默认镜像源；不在列表内时回退到第一项 */
+  defaultRegistry?: string
 }
 
 export interface SetupPayload {

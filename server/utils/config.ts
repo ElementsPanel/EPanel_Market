@@ -5,6 +5,7 @@ import { appError } from './errors'
 import { ensureDataDir, getConfigPath } from './paths'
 
 export const DEFAULT_SQLITE_FILE = 'data/epanel.sqlite'
+export const OFFICIAL_NPM_REGISTRY = 'https://registry.npmjs.org'
 
 let cachedConfig: AppConfig | null = null
 let initializedFlag: boolean | null = null
@@ -49,6 +50,84 @@ export function writeConfigAtomic(config: AppConfig): void {
   initializedFlag = true
 }
 
+/** 没有任何配置时的兜底源；环境变量便于自建镜像部署覆盖官方地址。 */
+export function fallbackNpmRegistry(): string {
+  return (process.env.EPANEL_MARKET_NPM_REGISTRY || OFFICIAL_NPM_REGISTRY).replace(/\/+$/, '')
+}
+
+/** 校验并规范化镜像源地址；只接受无查询、无凭据的 http(s) 根地址。 */
+export function normalizeNpmRegistry(value: unknown): string {
+  const raw = String(value ?? '').trim().replace(/\/+$/, '')
+  const invalid = () => appError(400, 'VALIDATION_ERROR', `无效的 npm 镜像源：${raw || '空'}`)
+  if (!raw) throw invalid()
+  let parsed: URL
+  try {
+    parsed = new URL(raw)
+  } catch {
+    throw invalid()
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.username ||
+    parsed.password
+  )
+    throw invalid()
+  return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '')
+}
+
+function storedNpmRegistries(config: AppConfig): string[] {
+  // 旧配置没有这一项，按最初的行为视为只配置了官方源。
+  if (config.npmRegistries === undefined) return [fallbackNpmRegistry()]
+  const registries: string[] = []
+  for (const value of Array.isArray(config.npmRegistries) ? config.npmRegistries : []) {
+    try {
+      const registry = normalizeNpmRegistry(value)
+      if (!registries.includes(registry)) registries.push(registry)
+    } catch {
+      // 忽略手工改坏的历史配置
+    }
+  }
+  return registries
+}
+
+/** 已配置的镜像源，顺序由后台维护。 */
+export function configuredNpmRegistries(): string[] {
+  return storedNpmRegistries(readConfig())
+}
+
+/** 默认源；指向已删除的源时回退到列表第一项，列表为空时返回空串。 */
+export function defaultNpmRegistry(): string {
+  const config = readConfig()
+  const registries = storedNpmRegistries(config)
+  const stored = config.defaultRegistry
+  return typeof stored === 'string' && registries.includes(stored)
+    ? stored
+    : registries[0] ?? ''
+}
+
+/** 保存镜像源列表与默认源，返回规范化后的结果。 */
+export function saveNpmRegistries(
+  values: readonly unknown[],
+  preferredDefault?: unknown
+): { registries: string[]; default: string } {
+  const config = readConfig()
+  const registries: string[] = []
+  for (const value of values) {
+    const registry = normalizeNpmRegistry(value)
+    if (!registries.includes(registry)) registries.push(registry)
+  }
+  let registryDefault = ''
+  if (preferredDefault !== undefined && preferredDefault !== null && preferredDefault !== '') {
+    const normalized = normalizeNpmRegistry(preferredDefault)
+    if (registries.includes(normalized)) registryDefault = normalized
+  }
+  if (!registryDefault) registryDefault = registries[0] ?? ''
+  writeConfigAtomic({ ...config, npmRegistries: registries, defaultRegistry: registryDefault })
+  return { registries, default: registryDefault }
+}
+
 /** 后台密码由调用方先哈希：这里只负责组装配置，不碰明文。数据库固定 SQLite。 */
 export function buildConfig(payload: SetupPayload, adminPasswordHash: string): AppConfig {
   return {
@@ -71,5 +150,7 @@ export function buildConfig(payload: SetupPayload, adminPasswordHash: string): A
     },
     secret: randomBytes(32).toString('base64'),
     adminPasswordHash,
+    npmRegistries: [fallbackNpmRegistry()],
+    defaultRegistry: fallbackNpmRegistry(),
   }
 }

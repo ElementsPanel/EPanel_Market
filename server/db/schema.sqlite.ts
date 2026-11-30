@@ -1,15 +1,17 @@
-import { blob, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 // ⚠ 必须与 server/db/schema.pg.ts 保持同构（列名、语义、TS 类型一致），
 // 否则 client.ts 里的统一类型断言会掩盖字段不一致的问题。
 
 /**
- * npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件；`name` 是 npm 包名，
- * `id` 是插件标识，也是市场页面与面板安装接口使用的键。
+ * npm 插件索引。市场只缓存 registry 元数据，不保存插件包文件；每个镜像源有独立索引，
+ * 所以主键是 `registry + id` 的合成键，`name` 是 npm 包名。
  */
 export const npmPlugins = sqliteTable('npm_plugins', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull().unique(),
+  key: text('key').primaryKey(),
+  registry: text('registry').notNull(),
+  id: text('id').notNull(),
+  name: text('name').notNull(),
   displayName: text('display_name').notNull(),
   summary: text('summary').notNull().default(''),
   description: text('description').notNull().default(''),
@@ -29,11 +31,15 @@ export const npmPlugins = sqliteTable('npm_plugins', {
   syncedAt: integer('synced_at').notNull().default(0),
 }, table => [
   index('idx_npm_plugins_updated').on(table.updatedAt),
+  uniqueIndex('idx_npm_plugins_registry_id').on(table.registry, table.id),
+  uniqueIndex('idx_npm_plugins_registry_name').on(table.registry, table.name),
 ])
 
 /** npm 包里 icon.png 的缓存。图标为空的行表示该版本已检查过但没有图标，无需再下载。 */
 export const npmPluginIcons = sqliteTable('npm_plugin_icons', {
-  name: text('name').primaryKey(),
+  key: text('key').primaryKey(),
+  registry: text('registry').notNull(),
+  name: text('name').notNull(),
   version: text('version').notNull(),
   contentHash: text('content_hash').notNull().default(''),
   data: blob('data', { mode: 'buffer' }),
