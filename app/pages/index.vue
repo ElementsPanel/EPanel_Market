@@ -160,7 +160,7 @@ function formatDate(timestamp?: number) {
       />
     </template>
 
-    <v-card v-else class="text-center py-10">
+    <div v-else class="text-center py-10">
       <v-icon :icon="hasFilters ? 'mdi-magnify-close' : 'mdi-puzzle-outline'" size="48" class="text-medium-emphasis" />
       <div class="text-h6 mt-4">
         {{ hasFilters ? '未找到匹配的插件' : '还没有上架的插件' }}
@@ -174,7 +174,7 @@ function formatDate(timestamp?: number) {
       <v-btn v-else variant="text" class="mt-4" @click="refresh">
         刷新
       </v-btn>
-    </v-card>
+    </div>
   </v-container>
 </template>
 
