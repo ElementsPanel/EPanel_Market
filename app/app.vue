@@ -5,7 +5,7 @@ const theme = useTheme()
 const { mode } = useColorMode()
 
 useHead({
-  titleTemplate: title => (title ? `${title} - ElementsPanel` : 'ElementsPanel'),
+  titleTemplate: title => (title ? `${title} - EMarket` : 'EMarket'),
 })
 
 const savedScheme = useCookie<string>('epanel-color-scheme', {

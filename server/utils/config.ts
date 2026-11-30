@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import type { AppConfig, SetupPayload } from '../../shared/types/setup'
+import type { AppConfig, NpmRegistryEntry, SetupPayload } from '../../shared/types/setup'
 import { appError } from './errors'
 import { ensureDataDir, getConfigPath } from './paths'
 
@@ -97,6 +97,16 @@ export function configuredNpmRegistries(): string[] {
   return storedNpmRegistries(readConfig())
 }
 
+/** 已配置的插件源及其展示名称。 */
+export function configuredRegistryEntries(): NpmRegistryEntry[] {
+  const config = readConfig()
+  const names = config.registryNames ?? {}
+  return storedNpmRegistries(config).map(url => ({
+    url,
+    name: typeof names[url] === 'string' ? names[url] : '',
+  }))
+}
+
 /** 默认源；指向已删除的源时回退到列表第一项，列表为空时返回空串。 */
 export function defaultNpmRegistry(): string {
   const config = readConfig()
@@ -107,24 +117,36 @@ export function defaultNpmRegistry(): string {
     : registries[0] ?? ''
 }
 
-/** 保存插件源列表与默认源，返回规范化后的结果。 */
-export function saveNpmRegistries(
-  values: readonly unknown[],
+function normalizeRegistryName(value: unknown): string {
+  return typeof value === 'string' ? value.trim().slice(0, 64) : ''
+}
+
+/** 保存插件源列表、展示名称与默认源，返回规范化后的结果。 */
+export function saveRegistryEntries(
+  values: readonly { url?: unknown; name?: unknown }[],
   preferredDefault?: unknown
-): { registries: string[]; default: string } {
+): { registries: NpmRegistryEntry[]; default: string } {
   const config = readConfig()
-  const registries: string[] = []
+  const registries: NpmRegistryEntry[] = []
   for (const value of values) {
-    const registry = normalizeNpmRegistry(value)
-    if (!registries.includes(registry)) registries.push(registry)
+    const url = normalizeNpmRegistry(value?.url)
+    if (registries.some(entry => entry.url === url)) continue
+    registries.push({ url, name: normalizeRegistryName(value?.name) })
   }
   let registryDefault = ''
   if (preferredDefault !== undefined && preferredDefault !== null && preferredDefault !== '') {
     const normalized = normalizeNpmRegistry(preferredDefault)
-    if (registries.includes(normalized)) registryDefault = normalized
+    if (registries.some(entry => entry.url === normalized)) registryDefault = normalized
   }
-  if (!registryDefault) registryDefault = registries[0] ?? ''
-  writeConfigAtomic({ ...config, npmRegistries: registries, defaultRegistry: registryDefault })
+  if (!registryDefault) registryDefault = registries[0]?.url ?? ''
+  writeConfigAtomic({
+    ...config,
+    npmRegistries: registries.map(entry => entry.url),
+    registryNames: Object.fromEntries(
+      registries.filter(entry => entry.name).map(entry => [entry.url, entry.name])
+    ),
+    defaultRegistry: registryDefault,
+  })
   return { registries, default: registryDefault }
 }
 

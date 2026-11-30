@@ -10,8 +10,13 @@ interface ConsoleSession {
   hasPassword: boolean
 }
 
+interface RegistryEntry {
+  url: string
+  name: string
+}
+
 interface RegistriesPayload {
-  registries: string[]
+  registries: RegistryEntry[]
   default: string
 }
 
@@ -53,12 +58,13 @@ const tab = ref<TabKey>('index')
 const syncing = ref(false)
 const syncResult = ref<{ total: number; updatedAt: number } | null>(null)
 
-const registries = ref<string[]>([])
+const registries = ref<RegistryEntry[]>([])
 const defaultRegistry = ref('')
 const registryLoading = ref(false)
 const registryDialog = ref(false)
-const registryEditing = ref<string | null>(null)
+const registryEditing = ref<RegistryEntry | null>(null)
 const registryDraft = ref('')
+const registryDraftName = ref('')
 const registryDraftDefault = ref(false)
 
 function applyRegistries(data: RegistriesPayload) {
@@ -78,10 +84,11 @@ async function loadRegistries() {
   }
 }
 
-function openRegistryDialog(registry?: string) {
-  registryEditing.value = registry ?? null
-  registryDraft.value = registry ?? ''
-  registryDraftDefault.value = registry ? registry === defaultRegistry.value : !defaultRegistry.value
+function openRegistryDialog(entry?: RegistryEntry) {
+  registryEditing.value = entry ?? null
+  registryDraft.value = entry?.url ?? ''
+  registryDraftName.value = entry?.name ?? ''
+  registryDraftDefault.value = entry ? entry.url === defaultRegistry.value : !defaultRegistry.value
   registryDialog.value = true
 }
 
@@ -91,11 +98,17 @@ async function saveRegistry() {
   registryLoading.value = true
   try {
     const editing = registryEditing.value
+    const name = registryDraftName.value.trim()
     const data = await $fetch<RegistriesPayload>('/api/console/registries', {
       method: editing ? 'PUT' : 'POST',
       body: editing
-        ? { registry: editing, nextRegistry: registry, makeDefault: registryDraftDefault.value }
-        : { registry, makeDefault: registryDraftDefault.value },
+        ? {
+            registry: editing.url,
+            nextRegistry: registry,
+            name,
+            makeDefault: registryDraftDefault.value,
+          }
+        : { registry, name, makeDefault: registryDraftDefault.value },
       headers: sessionHeaders(),
       retry: 0,
     })
@@ -300,13 +313,16 @@ async function syncIndex() {
                   添加插件源
                 </v-btn>
               </div>
-              <v-list v-if="registries.length" lines="one" bg-color="transparent">
-                <v-list-item v-for="registry in registries" :key="registry">
+              <v-list v-if="registries.length" lines="two" bg-color="transparent">
+                <v-list-item v-for="registry in registries" :key="registry.url">
                   <v-list-item-title class="text-body-2">
-                    {{ registry }}
+                    {{ registry.name || registry.url }}
                   </v-list-item-title>
+                  <v-list-item-subtitle v-if="registry.name" class="text-caption">
+                    {{ registry.url }}
+                  </v-list-item-subtitle>
                   <template #append>
-                    <v-chip v-if="registry === defaultRegistry" size="small" color="primary" variant="tonal" class="mr-2">
+                    <v-chip v-if="registry.url === defaultRegistry" size="small" color="primary" variant="tonal" class="mr-2">
                       默认
                     </v-chip>
                     <v-btn
@@ -324,7 +340,7 @@ async function syncIndex() {
                       icon="mdi-delete-outline"
                       aria-label="删除插件源"
                       :disabled="registryLoading"
-                      @click="removeRegistry(registry)"
+                      @click="removeRegistry(registry.url)"
                     />
                   </template>
                 </v-list-item>
@@ -344,6 +360,14 @@ async function syncIndex() {
       <v-dialog v-model="registryDialog" max-width="560">
         <v-card elevation="0" :title="registryEditing ? '编辑插件源' : '添加插件源'">
           <v-card-text>
+            <v-text-field
+              v-model="registryDraftName"
+              label="显示名称"
+              placeholder="例如：npm 官方源"
+              maxlength="64"
+              hide-details
+              class="mb-2"
+            />
             <v-text-field
               v-model="registryDraft"
               label="npm 源地址"

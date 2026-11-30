@@ -1,26 +1,30 @@
 import { requireAdmin } from '../../utils/admin'
 import { appError } from '../../utils/errors'
 import {
-  configuredNpmRegistries,
+  configuredRegistryEntries,
   defaultNpmRegistry,
   normalizeNpmRegistry,
-  saveNpmRegistries,
+  saveRegistryEntries,
 } from '../../utils/config'
 import { syncNpmIndex, syncPluginIcons, removeRegistryIndex } from '../../services/npm-plugins'
 
-// 后台编辑插件源：可修改地址，并可把它设为默认源。
+// 后台编辑插件源：可修改地址、展示名称，并可把它设为默认源。
 
 export default defineEventHandler(async (event) => {
   requireAdmin(event)
   const body =
-    (await readBody<{ registry?: unknown; nextRegistry?: unknown; makeDefault?: unknown }>(
-      event
-    )) ?? {}
+    (await readBody<{
+      registry?: unknown
+      nextRegistry?: unknown
+      name?: unknown
+      makeDefault?: unknown
+    }>(event)) ?? {}
   const registry = normalizeNpmRegistry(body.registry)
   const nextRegistry = normalizeNpmRegistry(body.nextRegistry ?? body.registry)
-  const current = configuredNpmRegistries()
-  if (!current.includes(registry)) throw appError(404, 'NOT_FOUND', '该插件源不存在')
-  if (nextRegistry !== registry && current.includes(nextRegistry))
+  const current = configuredRegistryEntries()
+  const existing = current.find(entry => entry.url === registry)
+  if (!existing) throw appError(404, 'NOT_FOUND', '该插件源不存在')
+  if (nextRegistry !== registry && current.some(entry => entry.url === nextRegistry))
     throw appError(409, 'CONFLICT', '该插件源已存在')
 
   const makeDefault = body.makeDefault === true
@@ -28,8 +32,12 @@ export default defineEventHandler(async (event) => {
   let preferredDefault = previousDefault
   if (makeDefault || registry === previousDefault) preferredDefault = nextRegistry
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const result = saveNpmRegistries(
-    current.map(value => (value === registry ? nextRegistry : value)),
+  const result = saveRegistryEntries(
+    current.map(entry =>
+      entry.url === registry
+        ? { url: nextRegistry, name: body.name === undefined ? entry.name : body.name }
+        : entry
+    ),
     preferredDefault
   )
 

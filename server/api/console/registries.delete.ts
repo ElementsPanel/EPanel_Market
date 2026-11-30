@@ -1,10 +1,10 @@
 import { requireAdmin } from '../../utils/admin'
 import { appError } from '../../utils/errors'
 import {
-  configuredNpmRegistries,
+  configuredRegistryEntries,
   defaultNpmRegistry,
   normalizeNpmRegistry,
-  saveNpmRegistries,
+  saveRegistryEntries,
 } from '../../utils/config'
 import { removeRegistryIndex } from '../../services/npm-plugins'
 
@@ -13,13 +13,14 @@ import { removeRegistryIndex } from '../../services/npm-plugins'
 export default defineEventHandler(async (event) => {
   requireAdmin(event)
   const registry = normalizeNpmRegistry(getQuery(event).registry)
-  const current = configuredNpmRegistries()
-  if (!current.includes(registry)) throw appError(404, 'NOT_FOUND', '该插件源不存在')
+  const current = configuredRegistryEntries()
+  if (!current.some(entry => entry.url === registry))
+    throw appError(404, 'NOT_FOUND', '该插件源不存在')
 
-  const remaining = current.filter(value => value !== registry)
-  const preferred = registry === defaultNpmRegistry() ? remaining[0] : defaultNpmRegistry()
+  const remaining = current.filter(entry => entry.url !== registry)
+  const preferred = registry === defaultNpmRegistry() ? remaining[0]?.url : defaultNpmRegistry()
   setResponseHeader(event, 'Cache-Control', 'no-store')
-  const result = saveNpmRegistries(remaining, preferred)
+  const result = saveRegistryEntries(remaining, preferred)
   await removeRegistryIndex(registry)
   return result
 })

@@ -13,6 +13,12 @@ export interface PostgresDbConfig {
   ssl: boolean
 }
 
+export interface NpmRegistryEntry {
+  url: string
+  /** 展示名称；为空时使用地址 */
+  name: string
+}
+
 export interface AppConfig {
   version: 1
   initializedAt: number
@@ -27,6 +33,8 @@ export interface AppConfig {
   adminPasswordHash?: string
   /** 插件索引使用的 npm 源；可自由增删改 */
   npmRegistries?: string[]
+  /** 各源对应的展示名称，键为规范化后的源地址 */
+  registryNames?: Record<string, string>
   /** 当前默认源；不在列表内时回退到第一项 */
   defaultRegistry?: string
 }
